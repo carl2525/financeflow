@@ -241,8 +241,23 @@ export default function App() {
     }
   };
 
+  const swipeConfidenceThreshold = 10000;
+  const swipePower = (offset: number, velocity: number) => {
+    return Math.abs(offset) * velocity;
+  };
+
+  const handleDragEnd = (_e: any, { offset, velocity }: any) => {
+    const swipe = swipePower(offset.x, velocity.x);
+
+    if (swipe < -swipeConfidenceThreshold) {
+      changeMonth(view === 'monthly' ? 1 : 12);
+    } else if (swipe > swipeConfidenceThreshold) {
+      changeMonth(view === 'monthly' ? -1 : -12);
+    }
+  };
+
   return (
-    <div id="finance-app" className="min-h-screen max-w-7xl mx-auto px-4 md:px-6 py-6 md:py-12 flex flex-col">
+    <div id="finance-app" className="min-h-screen max-w-7xl mx-auto px-4 md:px-6 py-6 md:py-12 flex flex-col overflow-x-hidden">
       <header className="flex flex-col gap-8 mb-8 md:mb-12">
         {/* Top Header: Title and Primary Stat */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-8 border-b border-white/10">
@@ -266,15 +281,17 @@ export default function App() {
         </div>
 
         {/* Action Bar: Controls and Page Toggles */}
-        <div className="flex flex-wrap items-center justify-between gap-6">
-          <div className="flex flex-wrap items-center gap-3 sm:gap-4">
-            <div className="relative">
+        <div className="flex flex-wrap items-center justify-between gap-4 md:gap-6">
+          <div className="flex items-center gap-2 sm:gap-4 w-full md:w-auto">
+            <div className="relative grow md:grow-0">
               <button 
                 onClick={() => setIsPickerOpen(!isPickerOpen)}
-                className="flex items-center gap-2 px-4 py-2.5 bg-white/5 border border-white/10 rounded-full text-[10px] font-bold tracking-widest uppercase text-white/80 hover:bg-white/10 transition-all hover:border-white/20 whitespace-nowrap"
+                className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-white/5 border border-white/10 rounded-full text-[9px] sm:text-[10px] font-bold tracking-widest uppercase text-white/80 hover:bg-white/10 transition-all hover:border-white/20 whitespace-nowrap w-full sm:w-auto justify-center sm:justify-start"
               >
-                <Calendar size={12} className="text-emerald-400" />
-                {view === 'monthly' ? format(currentMonth, 'MMMM yyyy') : yearStr}
+                <Calendar size={12} className="text-emerald-400 shrink-0" />
+                <span className="sm:hidden">{view === 'monthly' ? format(currentMonth, 'MMM yyyy') : yearStr}</span>
+                <span className="hidden sm:inline lg:hidden">{view === 'monthly' ? format(currentMonth, 'MMM yyyy') : yearStr}</span>
+                <span className="hidden lg:inline">{view === 'monthly' ? format(currentMonth, 'MMMM yyyy') : yearStr}</span>
               </button>
 
               <AnimatePresence>
@@ -345,14 +362,14 @@ export default function App() {
               <button 
                 onClick={() => setView('monthly')}
                 className={cn(
-                  "px-4 sm:px-6 py-2 rounded-full text-[9px] font-bold tracking-widest uppercase transition-all whitespace-nowrap",
+                  "px-3 sm:px-6 py-2 rounded-full text-[9px] font-bold tracking-widest uppercase transition-all whitespace-nowrap",
                   view === 'monthly' ? "bg-white text-black" : "text-white/40 hover:text-white"
                 )}
               >Monthly</button>
               <button 
                 onClick={() => setView('annual')}
                 className={cn(
-                  "px-4 sm:px-6 py-2 rounded-full text-[9px] font-bold tracking-widest uppercase transition-all whitespace-nowrap",
+                  "px-3 sm:px-6 py-2 rounded-full text-[9px] font-bold tracking-widest uppercase transition-all whitespace-nowrap",
                   view === 'annual' ? "bg-white text-black" : "text-white/40 hover:text-white"
                 )}
               >Annual</button>
@@ -504,7 +521,17 @@ export default function App() {
       </AnimatePresence>
 
       {view === 'monthly' ? (
-        <main className="flex-1 space-y-12 mb-12">
+        <motion.main 
+          key={`monthly-${monthStr}`}
+          initial={{ opacity: 0, x: 20 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: -20 }}
+          drag="x"
+          dragConstraints={{ left: 0, right: 0 }}
+          dragElastic={0.05}
+          onDragEnd={handleDragEnd}
+          className="flex-1 space-y-12 mb-12 cursor-grab active:cursor-grabbing"
+        >
           {/* Property Portfolio Viewboard */}
           <section id="property-portfolio-view">
             <PropertyBoard stats={propertyStats} />
@@ -763,9 +790,19 @@ export default function App() {
             </section>
           </div>
         </div>
-      </main>
+      </motion.main>
     ) : (
-        <main className="flex-1 space-y-12">
+        <motion.main 
+          key={`annual-${yearStr}`}
+          initial={{ opacity: 0, x: 20 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: -20 }}
+          drag="x"
+          dragConstraints={{ left: 0, right: 0 }}
+          dragElastic={0.05}
+          onDragEnd={handleDragEnd}
+          className="flex-1 space-y-12 cursor-grab active:cursor-grabbing"
+        >
           {/* Annual Dashboard View */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-8">
             <div className="bg-white/5 border border-white/10 p-8 rounded-3xl">
@@ -894,7 +931,7 @@ export default function App() {
               </div>
             </div>
           </section>
-        </main>
+        </motion.main>
       )}
 
     <footer className="mt-20 md:mt-32 border-t border-white/5 pt-16 pb-12">
@@ -967,8 +1004,10 @@ export default function App() {
         </div>
         
         <div className="flex flex-col md:flex-row justify-between items-center border-t border-white/5 pt-10 gap-6">
-          <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6">
-            <span className="text-[9px] uppercase tracking-[0.3em] text-white/10 font-bold">© 2026 FINANCIAL_PROTOCOL // Carl Erwin Gorobao</span>
+          <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-6 text-center sm:text-left">
+            <span className="text-[9px] uppercase tracking-[0.3em] text-white/10 font-bold">
+              © 2026 FINANCIAL_PROTOCOL <span className="mx-1 opacity-50 sm:mx-0">//</span> Carl Erwin Gorobao
+            </span>
             <div className="h-4 w-[1px] bg-white/5 hidden sm:block"></div>
             <span className="text-[9px] uppercase tracking-[0.3em] text-white/10 font-bold hidden sm:inline">V1.2.4B</span>
           </div>
