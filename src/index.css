@@ -1,0 +1,53 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  
+  --color-finance-income: #34d399;
+  --color-finance-expense: #fb7185;
+  --color-finance-bg: #0D0D0D;
+}
+
+@layer base {
+  body {
+    @apply bg-finance-bg text-[#E0E0E0] font-sans antialiased overflow-x-hidden;
+  }
+
+  button, a, [role="button"], input[type="submit"], .cursor-pointer {
+    cursor: pointer !important;
+  }
+
+  /* Custom Scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.2);
+  }
+}
+
+.technical-card {
+  @apply border-b border-white/10 py-4;
+}
+
+.mono-value {
+  @apply font-mono tracking-tighter;
+}
+
+.glass-card {
+  @apply bg-white/5 border border-white/10 rounded-2xl;
+}
+
