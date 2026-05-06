@@ -13,7 +13,7 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, AreaChart, Area, LineChart, Line
 } from 'recharts';
-import { TrendingUp, TrendingDown, Wallet, Calendar, Trash2, ChevronLeft, ChevronRight, Copy, BarChart3, Activity, Download, Building2, Settings2, Menu, X as CloseIcon } from 'lucide-react';
+import { TrendingUp, TrendingDown, Wallet, Calendar, Trash2, ChevronLeft, ChevronRight, Copy, BarChart3, Activity, Download, Building2, Settings2, Menu, X as CloseIcon, Check, Sun, Moon } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from './lib/utils';
 import { exportMonthlyReportToPDF, exportAnnualReportToPDF } from './services/pdfService';
@@ -35,7 +35,7 @@ function useWindowSize() {
   return windowSize;
 }
 
-const COLORS = ['#34d399', '#fb7185', '#3b82f6', '#a855f7', '#f59e0b', '#71717a'];
+const isMobileUser = false; // dummy or check if needed
 
 export default function App() {
   const { 
@@ -48,6 +48,7 @@ export default function App() {
     getAnnualStats,
     getAllTimeStats,
     getTotalDebt,
+    getTotalDebtPortfolio,
     getTotalPaidDebt,
     clearAllTransactions,
     clearMonthTransactions,
@@ -66,6 +67,23 @@ export default function App() {
   const isMobile = width < 768;
   const isTablet = width < 1024;
 
+  // Theme Management
+  const [isDarkMode, setIsDarkMode] = useState(() => {
+    const saved = localStorage.getItem('finance-theme');
+    return saved ? saved === 'dark' : true; // Default to dark
+  });
+
+  useEffect(() => {
+    const root = window.document.body;
+    if (isDarkMode) {
+      root.classList.remove('light');
+      localStorage.setItem('finance-theme', 'dark');
+    } else {
+      root.classList.add('light');
+      localStorage.setItem('finance-theme', 'light');
+    }
+  }, [isDarkMode]);
+
   const portfolio = getPortfolioStats();
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [isPickerOpen, setIsPickerOpen] = useState(false);
@@ -74,6 +92,7 @@ export default function App() {
   const [view, setView] = useState<'monthly' | 'annual'>('monthly');
 
   const totalDebt = getTotalDebt();
+  const totalDebtPortfolio = getTotalDebtPortfolio();
   const totalPaidDebt = getTotalPaidDebt(currentMonth);
   const monthStr = format(currentMonth, 'yyyy-MM');
   const lastMonth = new Date(currentMonth);
@@ -100,6 +119,12 @@ export default function App() {
   const [isConfirmingClearMonth, setIsConfirmingClearMonth] = useState(false);
   const [isCCModalOpen, setIsCCModalOpen] = useState(false);
   const [ccInputAmount, setCCInputAmount] = useState('');
+  const [successModal, setSuccessModal] = useState<{ show: boolean; message: string }>({ show: false, message: '' });
+
+  const triggerSuccess = (message: string) => {
+    setSuccessModal({ show: true, message });
+    setTimeout(() => setSuccessModal({ show: false, message: '' }), 3000);
+  };
 
   const monthIndex = currentMonth.getMonth();
   const isSemiAnnualMonth = monthIndex === 5 || monthIndex === 11;
@@ -120,6 +145,7 @@ export default function App() {
     
     setIsCCModalOpen(false);
     setCCInputAmount('');
+    triggerSuccess('Capital Contribution Recorded');
   };
 
   const handleCopyPrev = () => {
@@ -142,6 +168,7 @@ export default function App() {
     }
     clearAllTransactions();
     setIsConfirmingClear(false);
+    triggerSuccess('Full Database Reset Complete');
   };
 
   const handleClearMonth = () => {
@@ -152,6 +179,7 @@ export default function App() {
     }
     clearMonthTransactions(monthStr);
     setIsConfirmingClearMonth(false);
+    triggerSuccess('Monthly Protocol Purged');
   };
 
   const formatDate = (dateStr: string, formatStr: string) => {
@@ -256,42 +284,62 @@ export default function App() {
     }
   };
 
+  const CHART_COLORS = isDarkMode 
+    ? ['#34d399', '#fb7185', '#3b82f6', '#a855f7', '#f59e0b', '#71717a']
+    : ['#10b981', '#f43f5e', '#3b82f6', '#8b5cf6', '#f59e0b', '#64748b'];
+
   return (
     <div id="finance-app" className="min-h-screen max-w-7xl mx-auto px-4 md:px-6 py-6 md:py-12 flex flex-col overflow-x-hidden">
       <header className="flex flex-col gap-8 mb-8 md:mb-12">
         {/* Top Header: Title and Primary Stat */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-8 border-b border-white/10">
-          <div className="space-y-1 min-w-0">
-            <h1 className="text-[10px] uppercase tracking-[0.3em] text-white/40 font-bold">Wealth Management</h1>
-            <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-light text-white italic tracking-tight leading-none">Financial Statement</h2>
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-8 border-b border-[var(--border-primary)]">
+          <div className="flex items-center justify-between lg:justify-start gap-4">
+            <div className="space-y-1 min-w-0">
+              <h1 className="text-[10px] uppercase tracking-[0.3em] text-[var(--text-secondary)] font-bold">Wealth Management</h1>
+              <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-light text-[var(--text-primary)] italic tracking-tight leading-none">Financial Statement</h2>
+            </div>
+            <button 
+              onClick={() => setIsDarkMode(!isDarkMode)}
+              className="lg:hidden p-3 bg-[var(--bg-card)] border border-[var(--border-primary)] rounded-2xl text-[var(--text-secondary)] hover:bg-[var(--bg-primary)] hover:text-[var(--text-primary)] transition-all shadow-sm"
+              title="Toggle Theme"
+            >
+              {isDarkMode ? <Sun size={20} /> : <Moon size={20} />}
+            </button>
           </div>
           
-          <div className="flex flex-col items-start lg:items-end gap-1 shrink-0">
-            <p className="text-[10px] uppercase tracking-widest text-white/40 font-bold whitespace-nowrap">
-              {view === 'monthly' ? 'Current Net Savings' : 'Annual Net Savings'}
-            </p>
-            <p className={cn(
-              "font-light tabular-nums leading-none tracking-tighter whitespace-nowrap",
-              (view === 'monthly' ? balance : annualStats.netSavings) >= 0 ? "text-emerald-400" : "text-rose-400",
-              "text-4xl sm:text-5xl md:text-6xl lg:text-7xl"
-            )}>
-              {(view === 'monthly' ? balance : annualStats.netSavings) < 0 ? '-' : (view === 'monthly' ? balance : annualStats.netSavings) > 0 ? '+' : ''}₱{Math.abs(view === 'monthly' ? balance : annualStats.netSavings).toLocaleString(undefined, { minimumFractionDigits: 2 })}
-            </p>
+          <div className="flex flex-col sm:flex-row lg:flex-col items-start lg:items-end gap-4 lg:gap-1 shrink-0">
+            <div className="hidden lg:block mb-2">
+              <button 
+                onClick={() => setIsDarkMode(!isDarkMode)}
+                className="flex items-center gap-2 px-4 py-2 bg-[var(--bg-card)] border border-[var(--border-primary)] rounded-full text-[9px] uppercase font-bold tracking-widest text-[var(--text-secondary)] hover:bg-[var(--bg-primary)] hover:text-[var(--text-primary)] transition-all shadow-sm"
+              >
+                {isDarkMode ? <><Sun size={14} className="text-amber-400" /> Light</> : <><Moon size={14} className="text-indigo-400" /> Dark</>}
+              </button>
+            </div>
+            <div>
+              <p className="text-[10px] uppercase tracking-widest text-[var(--text-secondary)] font-bold whitespace-nowrap">
+                {view === 'monthly' ? 'Current Net Savings' : 'Annual Net Savings'}
+              </p>
+              <p className={cn(
+                "font-light tabular-nums leading-none tracking-tighter whitespace-nowrap",
+                (view === 'monthly' ? balance : annualStats.netSavings) >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400",
+                "text-4xl sm:text-5xl md:text-6xl lg:text-7xl"
+              )}>
+                {(view === 'monthly' ? balance : annualStats.netSavings) < 0 ? '-' : (view === 'monthly' ? balance : annualStats.netSavings) > 0 ? '+' : ''}₱{Math.abs(view === 'monthly' ? balance : annualStats.netSavings).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+              </p>
+            </div>
           </div>
         </div>
-
         {/* Action Bar: Controls and Page Toggles */}
-        <div className="flex flex-wrap items-center justify-between gap-4 md:gap-6">
-          <div className="flex items-center gap-2 sm:gap-4 w-full md:w-auto">
-            <div className="relative grow md:grow-0">
+        <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4 lg:gap-8">
+          <div className="grid grid-cols-2 lg:flex lg:flex-row items-center gap-2.5 sm:gap-3 w-full lg:w-auto">
+            <div className="relative col-span-1 lg:flex-none">
               <button 
                 onClick={() => setIsPickerOpen(!isPickerOpen)}
-                className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-white/5 border border-white/10 rounded-full text-[9px] sm:text-[10px] font-bold tracking-widest uppercase text-white/80 hover:bg-white/10 transition-all hover:border-white/20 whitespace-nowrap w-full sm:w-auto justify-center sm:justify-start"
+                className="flex items-center gap-2.5 px-4 bg-[var(--bg-card)] border border-[var(--border-primary)] rounded-2xl text-[10px] font-bold tracking-widest uppercase text-[var(--text-primary)] hover:bg-[var(--bg-primary)] transition-all hover:border-[var(--border-primary)] whitespace-nowrap w-full justify-center lg:justify-start shadow-sm h-[56px] lg:h-[40px]"
               >
-                <Calendar size={12} className="text-emerald-400 shrink-0" />
-                <span className="sm:hidden">{view === 'monthly' ? format(currentMonth, 'MMM yyyy') : yearStr}</span>
-                <span className="hidden sm:inline lg:hidden">{view === 'monthly' ? format(currentMonth, 'MMM yyyy') : yearStr}</span>
-                <span className="hidden lg:inline">{view === 'monthly' ? format(currentMonth, 'MMMM yyyy') : yearStr}</span>
+                <Calendar size={16} className="text-emerald-700 dark:text-emerald-400 shrink-0" />
+                <span>{view === 'monthly' ? format(currentMonth, 'MMMM yyyy') : yearStr}</span>
               </button>
 
               <AnimatePresence>
@@ -308,11 +356,11 @@ export default function App() {
                       initial={{ opacity: 0, y: 10, scale: 0.95 }}
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                      className="absolute top-full left-0 mt-3 z-50 bg-[#141414] border border-white/10 p-6 rounded-[2rem] shadow-2xl min-w-[300px] w-full sm:w-auto"
+                      className="absolute top-full left-0 mt-3 z-50 bg-[var(--bg-primary)] border border-[var(--border-primary)] p-6 rounded-[2rem] shadow-2xl min-w-[300px] w-full sm:w-auto"
                     >
                       <div className="space-y-6">
                          <div>
-                          <p className="text-[8px] uppercase tracking-widest text-white/30 font-bold mb-3">Select Year</p>
+                          <p className="text-[8px] uppercase tracking-widest text-[var(--text-secondary)] font-black mb-3 opacity-90">Select Year</p>
                           <div className="grid grid-cols-4 gap-2 max-h-48 overflow-y-auto pr-2 custom-scrollbar">
                             {Array.from({ length: 151 }, (_, i) => 1950 + i).map(y => (
                               <button
@@ -324,7 +372,7 @@ export default function App() {
                                   "px-2 py-2 rounded-lg text-[10px] font-mono transition-all",
                                   currentMonth.getFullYear() === y 
                                     ? "bg-emerald-400 text-black font-bold" 
-                                    : "bg-white/5 text-white/40 hover:bg-white/10 hover:text-white"
+                                    : "bg-[var(--bg-card)] text-[var(--text-secondary)] opacity-80 hover:bg-emerald-400/20 hover:text-[var(--text-primary)] font-bold border border-[var(--border-primary)]"
                                 )}
                               >{y}</button>
                             ))}
@@ -332,7 +380,7 @@ export default function App() {
                         </div>
                         
                         <div>
-                          <p className="text-[8px] uppercase tracking-widest text-white/30 font-bold mb-3">Select Month</p>
+                          <p className="text-[8px] uppercase tracking-widest text-[var(--text-secondary)] font-black mb-3 opacity-90">Select Month</p>
                           <div className="grid grid-cols-3 gap-2">
                             {Array.from({ length: 12 }, (_, i) => (
                               <button
@@ -344,8 +392,8 @@ export default function App() {
                                 className={cn(
                                   "px-2 py-2 rounded-lg text-[10px] uppercase font-bold tracking-tighter transition-all",
                                   currentMonth.getMonth() === i 
-                                    ? "bg-white text-black" 
-                                    : "bg-white/5 text-white/40 hover:bg-white/10 hover:text-white"
+                                    ? "bg-[var(--text-primary)] text-[var(--bg-primary)] shadow-lg" 
+                                    : "bg-[var(--bg-card)] text-[var(--text-secondary)] opacity-80 hover:bg-emerald-400/20 hover:text-[var(--text-primary)] font-bold border border-[var(--border-primary)]"
                                 )}
                               >{format(new Date(2024, i, 1), 'MMM')}</button>
                             ))}
@@ -358,71 +406,73 @@ export default function App() {
               </AnimatePresence>
             </div>
 
-            <div className="flex bg-white/5 rounded-full p-1 border border-white/10 shrink-0">
+            <div className="col-span-1 flex bg-[var(--bg-card)] rounded-2xl p-1 border border-[var(--border-primary)] shrink-0 w-full lg:w-auto shadow-sm h-[56px] lg:h-[40px] gap-0.5 sm:gap-1">
               <button 
                 onClick={() => setView('monthly')}
                 className={cn(
-                  "px-3 sm:px-6 py-2 rounded-full text-[9px] font-bold tracking-widest uppercase transition-all whitespace-nowrap",
-                  view === 'monthly' ? "bg-white text-black" : "text-white/40 hover:text-white"
+                  "flex-1 px-2 lg:px-4 py-1.5 rounded-xl text-[9px] sm:text-[10px] font-bold tracking-wider lg:tracking-widest uppercase transition-all whitespace-nowrap relative",
+                  view === 'monthly' ? "bg-[var(--text-primary)] text-[var(--bg-primary)] shadow-md z-10" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 )}
               >Monthly</button>
               <button 
                 onClick={() => setView('annual')}
                 className={cn(
-                  "px-3 sm:px-6 py-2 rounded-full text-[9px] font-bold tracking-widest uppercase transition-all whitespace-nowrap",
-                  view === 'annual' ? "bg-white text-black" : "text-white/40 hover:text-white"
+                  "flex-1 px-2 lg:px-4 py-1.5 rounded-xl text-[9px] sm:text-[10px] font-bold tracking-wider lg:tracking-widest uppercase transition-all whitespace-nowrap relative",
+                  view === 'annual' ? "bg-[var(--text-primary)] text-[var(--bg-primary)] shadow-md z-10" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 )}
               >Annual</button>
             </div>
           </div>
           
-          <div className="flex items-center gap-3">
-            <div className="hidden sm:flex bg-white/5 p-1 px-4 rounded-full border border-white/5 items-center gap-3">
-              <span className="text-[8px] uppercase tracking-widest text-white/30 font-bold leading-none">Net Worth</span>
-              <span className={cn(
-                "text-[10px] font-mono font-bold leading-none",
-                historicalStats.netSavings >= 0 ? "text-emerald-400" : "text-rose-400"
-              )}>
-                ₱{Math.abs(historicalStats.netSavings).toLocaleString()}
-              </span>
+          <div className="flex flex-col sm:flex-row items-stretch lg:items-center gap-3 lg:gap-6 mt-1 lg:mt-0">
+            <div className="grid grid-cols-2 sm:flex items-center gap-2.5 flex-1 lg:flex-none">
+              <div className="flex bg-[var(--bg-card)] p-1 px-4 rounded-2xl border border-[var(--border-primary)] items-center gap-4 shadow-inner h-[56px] lg:h-[40px] justify-center">
+                <span className="text-[8px] uppercase tracking-[0.2em] text-[var(--text-secondary)] font-black leading-none opacity-80">Net Worth</span>
+                <span className={cn(
+                  "text-xs lg:text-sm font-mono font-bold leading-none",
+                  historicalStats.netSavings >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
+                )}>₱{Math.abs(historicalStats.netSavings).toLocaleString()}</span>
+              </div>
+
+              <div className="flex items-center justify-between bg-[var(--bg-card)] p-1 rounded-2xl border border-[var(--border-primary)] h-[56px] lg:h-[40px] px-2 sm:px-1 shadow-sm">
+                <button 
+                  onClick={() => changeMonth(view === 'monthly' ? -1 : -12)}
+                  className="p-2 hover:bg-[var(--bg-primary)] rounded-xl transition-colors text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex-1 sm:flex-none flex justify-center h-full items-center"
+                >
+                  <ChevronLeft size={20} />
+                </button>
+                <div className="w-[1px] h-4 bg-[var(--border-primary)] mx-1" />
+                <button 
+                  onClick={() => changeMonth(view === 'monthly' ? 1 : 12)}
+                  className="p-2 hover:bg-[var(--bg-primary)] rounded-xl transition-colors text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex-1 sm:flex-none flex justify-center h-full items-center"
+                >
+                  <ChevronRight size={20} />
+                </button>
+              </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="grid grid-cols-2 lg:flex lg:items-center gap-3 h-[56px] lg:h-[42px] flex-1 lg:flex-none">
               <button 
                 onClick={handleExport}
-                className="flex items-center justify-center p-2.5 sm:px-5 sm:py-2.5 bg-emerald-400/10 border border-emerald-400/20 rounded-full text-[9px] font-bold tracking-widest uppercase text-emerald-400 hover:bg-emerald-400/20 transition-all sm:gap-2"
+                className="flex items-center justify-center lg:px-8 py-2 bg-emerald-400/10 border border-emerald-400/20 rounded-2xl text-[10px] font-black tracking-widest uppercase text-emerald-700 dark:text-emerald-400 hover:bg-emerald-400/20 transition-all gap-3 h-full"
                 title="Export PDF"
               >
-                <Download className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Export</span>
+                <Download size={18} />
+                <span className="text-[10px] tracking-tight whitespace-nowrap">Export</span>
               </button>
+              
               <button 
                 onClick={() => setIsSettingsOpen(!isSettingsOpen)}
                 className={cn(
-                  "flex items-center justify-center p-2.5 sm:px-5 sm:py-2.5 rounded-full text-[9px] font-bold tracking-widest uppercase transition-all border sm:gap-2",
+                  "flex items-center justify-center lg:px-8 py-2 rounded-2xl text-[10px] font-bold tracking-widest uppercase transition-all border gap-3 h-full whitespace-nowrap",
                   isSettingsOpen 
-                    ? "bg-white text-black border-white" 
-                    : "bg-white/5 text-white/40 border-white/10 hover:border-white/20 hover:text-white"
+                    ? "bg-[var(--text-primary)] text-[var(--bg-primary)] border-[var(--text-primary)] shadow-lg" 
+                    : "bg-[var(--bg-card)] text-[var(--text-secondary)] border-[var(--border-primary)] hover:border-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 )}
                 title="Automation"
               >
-                <Settings2 size={14} />
-                <span className="hidden sm:inline">Automate</span>
-              </button>
-            </div>
-
-            <div className="flex items-center gap-1 bg-white/5 p-1 rounded-full border border-white/5">
-               <button 
-                onClick={() => changeMonth(view === 'monthly' ? -1 : -12)}
-                className="p-1.5 hover:bg-white/10 rounded-full transition-colors text-white/60"
-              >
-                <ChevronLeft size={16} />
-              </button>
-              <button 
-                onClick={() => changeMonth(view === 'monthly' ? 1 : 12)}
-                className="p-1.5 hover:bg-white/10 rounded-full transition-colors text-white/60"
-              >
-                <ChevronRight size={16} />
+                <Settings2 size={18} />
+                <span className="text-[10px] tracking-tight">Automation</span>
               </button>
             </div>
           </div>
@@ -437,14 +487,14 @@ export default function App() {
             exit={{ opacity: 0, y: 50 }}
             className="fixed bottom-8 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-md"
           >
-            <div className="bg-[#1a1a1a] border border-emerald-400/30 p-6 rounded-2xl shadow-2xl flex items-center justify-between gap-6 backdrop-blur-xl">
+            <div className="bg-[var(--bg-card)] border border-emerald-400/30 p-6 rounded-2xl shadow-2xl flex items-center justify-between gap-6 backdrop-blur-xl">
               <div className="flex items-center gap-4">
                 <div className="w-10 h-10 rounded-full bg-emerald-400/10 flex items-center justify-center shrink-0">
-                  <Activity className="text-emerald-400" size={20} />
+                  <Activity className="text-emerald-700 dark:text-emerald-400" size={20} />
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-white uppercase tracking-widest">Action Required</p>
-                  <p className="text-[10px] text-white/50 leading-relaxed">It's {format(currentMonth, 'MMMM')}. Record your Capital Contribution?</p>
+                  <p className="text-xs font-black text-[var(--text-primary)] uppercase tracking-widest">Action Required</p>
+                  <p className="text-[10px] text-[var(--text-secondary)] opacity-80 leading-relaxed font-bold">It's {format(currentMonth, 'MMMM')}. Record your Capital Contribution?</p>
                 </div>
               </div>
               <button 
@@ -470,23 +520,23 @@ export default function App() {
               initial={{ opacity: 0, scale: 0.9, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              className="relative w-full max-w-sm bg-[#141414] border border-white/10 p-8 rounded-[2rem] shadow-2xl"
+              className="relative w-full max-w-sm bg-[var(--bg-primary)] border border-[var(--border-primary)] p-8 rounded-[2rem] shadow-2xl"
             >
               <div className="text-center mb-8">
                 <div className="w-16 h-16 rounded-2xl bg-emerald-400/10 flex items-center justify-center mx-auto mb-4 border border-emerald-400/20">
-                  <Activity className="text-emerald-400" size={32} />
+                  <Activity className="text-emerald-700 dark:text-emerald-400" size={32} />
                 </div>
-                <h3 className="text-xl font-light text-white italic tracking-tight mb-2">Capital Contribution</h3>
-                <p className="text-[10px] text-white/40 uppercase tracking-widest leading-loose">
+                <h3 className="text-xl font-light text-[var(--text-primary)] italic tracking-tight mb-2">Capital Contribution</h3>
+                <p className="text-[10px] text-[var(--text-secondary)] uppercase tracking-widest leading-loose font-medium">
                   Please input your dividend contribution for {format(currentMonth, 'MMMM yyyy')}
                 </p>
               </div>
 
               <form onSubmit={handleCCSubmit} className="space-y-6">
                 <div>
-                  <label className="text-[8px] uppercase tracking-widest text-white/30 font-bold mb-2 block">Contribution Amount (₱)</label>
+                  <label className="text-[8px] uppercase tracking-widest text-[var(--text-secondary)] font-black mb-2 block opacity-80">Contribution Amount (₱)</label>
                   <div className="relative">
-                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-white/20 font-mono text-sm leading-none pt-0.5">₱</span>
+                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-secondary)] opacity-70 font-mono text-sm leading-none pt-0.5">₱</span>
                     <input 
                       autoFocus
                       type="number"
@@ -494,7 +544,7 @@ export default function App() {
                       value={ccInputAmount}
                       onChange={(e) => setCCInputAmount(e.target.value)}
                       placeholder="0.00"
-                      className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 pl-8 text-white font-mono focus:outline-none focus:border-emerald-400/50 transition-colors"
+                      className="w-full bg-[var(--bg-card)] border border-[var(--border-primary)] rounded-xl px-4 py-3 pl-8 text-[var(--text-primary)] font-mono focus:outline-none focus:border-emerald-400/50 transition-colors"
                     />
                   </div>
                 </div>
@@ -503,7 +553,7 @@ export default function App() {
                   <button 
                     type="button"
                     onClick={() => setIsCCModalOpen(false)}
-                    className="py-3 px-4 rounded-xl text-[10px] uppercase font-bold tracking-widest text-white/40 hover:text-white hover:bg-white/5 transition-all text-center"
+                    className="py-3 px-4 rounded-xl text-[10px] uppercase font-bold tracking-widest text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)] transition-all text-center"
                   >
                     Cancel
                   </button>
@@ -552,9 +602,18 @@ export default function App() {
                       amount: getEffectiveAmount(rc, monthStr)
                     }))} 
                     debtAutomations={getProjectedExpensesForMonth(monthStr).filter(pe => pe.category === 'Debt')}
-                    onUpdate={updateRecurringConfig} 
-                    onAdd={addRecurringConfig}
-                    onDelete={deleteRecurringConfig}
+                    onUpdate={(id, updates, mStr) => {
+                      updateRecurringConfig(id, updates, mStr);
+                      triggerSuccess('Automation Blueprint Updated');
+                    }} 
+                    onAdd={(config) => {
+                      addRecurringConfig(config, monthStr);
+                      triggerSuccess('New Automation Rule Active');
+                    }}
+                    onDelete={(id) => {
+                      deleteRecurringConfig(id);
+                      triggerSuccess('Automation Rule Removed');
+                    }}
                     onClose={() => setIsSettingsOpen(false)}
                     currentMonth={currentMonth}
                   />
@@ -568,7 +627,7 @@ export default function App() {
             <div className="lg:col-span-12 xl:col-span-4 space-y-6 md:space-y-8 order-2 xl:order-1">
               <section id="stats-breakdown" className="space-y-4">
                  <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
-                   <h3 className="text-[10px] uppercase tracking-[0.2em] text-white/30 font-bold">Capital Flow</h3>
+                   <h3 className="text-[10px] uppercase tracking-[0.2em] text-[var(--text-secondary)] opacity-80 font-black">Capital Flow</h3>
                    <div className="flex flex-wrap items-center gap-2">
                    <button 
                      onClick={handleCopyPrev}
@@ -576,7 +635,7 @@ export default function App() {
                        "flex items-center gap-1.5 text-[9px] uppercase tracking-widest font-bold transition-all px-2 py-1.5 rounded",
                        isConfirmingCopy 
                          ? "bg-emerald-400 text-black animate-pulse" 
-                         : "bg-white/5 text-white/40 hover:text-white"
+                         : "bg-[var(--bg-card)] text-[var(--text-secondary)] opacity-70 hover:opacity-100 hover:text-[var(--text-primary)] font-black border border-[var(--border-primary)]"
                      )}
                    >
                      <Copy size={12} />
@@ -588,7 +647,7 @@ export default function App() {
                        "flex items-center gap-1.5 text-[9px] uppercase tracking-widest font-bold transition-all px-2 py-1.5 rounded",
                        isConfirmingClearMonth 
                          ? "bg-rose-500 text-white animate-pulse" 
-                         : "bg-rose-500/10 text-white/20 hover:text-rose-400 border border-rose-400/10"
+                         : "bg-rose-500/10 text-rose-500 hover:text-rose-400 border border-rose-400/10"
                      )}
                    >
                      <Trash2 size={12} />
@@ -597,26 +656,26 @@ export default function App() {
                  </div>
                </div>
                
-               <div className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-1 gap-3 md:gap-4">
-                 <div className="bg-white/5 border border-white/5 p-5 md:p-6 rounded-2xl relative overflow-hidden group">
-                   <div className="flex justify-between items-start mb-2">
-                    <p className="text-[8px] sm:text-[9px] text-white/40 uppercase tracking-widest font-bold">Total Inflow</p>
-                    <TrendingUp size={14} className="text-emerald-400/20 group-hover:text-emerald-400/40 transition-colors" />
-                   </div>
-                   <p className="text-2xl font-medium text-white font-mono leading-tight">₱{income.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
+               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-1 gap-4">
+                  <div className="bg-[var(--bg-card)] border border-[var(--border-primary)] p-5 md:p-6 rounded-2xl relative overflow-hidden group hover:opacity-90 transition-all shadow-sm">
+                    <div className="flex justify-between items-start mb-2">
+                     <p className="text-[9px] text-[var(--text-secondary)] uppercase tracking-[0.15em] font-black">Total Inflow</p>
+                     <TrendingUp size={14} className="text-emerald-500 group-hover:scale-110 transition-transform" />
+                    </div>
+                   <p className="text-2xl font-medium text-[var(--text-primary)] font-mono leading-tight">₱{income.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
                    {projectedIncome > 0 && (
                      <div className="mt-3 flex items-center gap-2 bg-emerald-400/5 p-2 rounded-lg border border-emerald-400/10">
                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
-                       <span className="text-[9px] text-emerald-400 font-bold uppercase tracking-tight truncate">
+                       <span className="text-[9px] text-emerald-700 dark:text-emerald-400 font-bold uppercase tracking-tight truncate">
                          +₱{projectedIncome.toLocaleString()} Projected
                        </span>
                      </div>
                    )}
                  </div>
                  
-                 <div className="bg-white/5 border border-white/5 p-5 md:p-6 rounded-2xl group">
+                 <div className="bg-[var(--bg-card)] border border-[var(--border-primary)] p-5 md:p-6 rounded-2xl group shadow-sm">
                    <div className="flex justify-between items-start mb-2">
-                    <p className="text-[8px] sm:text-[9px] text-white/40 uppercase tracking-widest font-bold">Total Commitments</p>
+                    <p className="text-[8px] sm:text-[9px] text-[var(--text-secondary)] uppercase tracking-widest font-black opacity-80">Total Commitments</p>
                     <TrendingDown size={14} className="text-rose-400/20 group-hover:text-rose-400/40 transition-colors" />
                    </div>
                    <p className="text-2xl font-medium text-rose-400 font-mono leading-tight">₱{expenses.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
@@ -625,14 +684,23 @@ export default function App() {
                  <div className="bg-rose-400/5 border border-rose-400/10 p-5 md:p-6 rounded-2xl group">
                     <div className="flex justify-between items-start mb-4">
                       <div>
-                        <p className="text-[8px] sm:text-[9px] text-rose-400/40 mb-1 uppercase tracking-widest font-bold">Debt Portfolio</p>
-                        <p className="text-2xl font-medium text-rose-400 font-mono leading-tight">₱{totalDebt.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
+                        <p className="text-[8px] sm:text-[9px] text-rose-600 dark:text-rose-400 opacity-80 mb-1 uppercase tracking-widest font-black">Debt Portfolio</p>
+                        <p className="text-2xl font-medium text-rose-400 font-mono leading-tight">₱{totalDebtPortfolio.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
                       </div>
                       <Activity size={16} className="text-rose-400/20 group-hover:text-rose-400/40 transition-colors" />
                     </div>
-                    <div className="pt-4 border-t border-white/5 flex items-center justify-between">
-                      <p className="text-[8px] text-white/30 uppercase tracking-widest font-bold">Matured</p>
-                      <p className="text-xs font-mono text-emerald-400/80 font-bold">₱{totalPaidDebt.toLocaleString()}</p>
+                    <div className="pt-4 border-t border-[var(--border-primary)] space-y-3">
+                      <div className="flex items-center justify-between">
+                        <p className="text-[8px] text-[var(--text-secondary)] uppercase tracking-widest font-black opacity-80">Matured</p>
+                        <p className="text-xs font-mono text-emerald-700 dark:text-emerald-400 font-black">₱{totalPaidDebt.toLocaleString()}</p>
+                      </div>
+                      <div className="h-1 w-full bg-[var(--bg-primary)] rounded-full overflow-hidden">
+                        <motion.div 
+                          initial={{ width: 0 }}
+                          animate={{ width: `${Math.min(100, (totalPaidDebt / (totalDebtPortfolio || 1)) * 100)}%` }}
+                          className="h-full bg-emerald-500 dark:bg-emerald-500"
+                        />
+                      </div>
                     </div>
                   </div>
                </div>
@@ -645,20 +713,21 @@ export default function App() {
               onAdd={(data) => {
                 const { date, syncToAutomation, ...rest } = data;
                 addTransaction({ ...rest, syncToAutomation }, date);
+                triggerSuccess('Entry Synchronized Successfully');
               }} 
             />
           </div>
  
           {/* Right Column: Comparison and List */}
           <div className="lg:col-span-12 xl:col-span-8 space-y-10 order-1 xl:order-2">
-            <section id="efficiency-report" className="bg-white/[0.02] border border-white/10 p-6 sm:p-8 md:p-10 rounded-[2rem] md:rounded-[2.5rem]">
-              <div className="flex justify-between items-center mb-10">
-                <h3 className="text-[10px] uppercase tracking-[0.2em] text-white/40 font-bold">Efficiency Report</h3>
-                <span className="text-[10px] uppercase tracking-widest text-emerald-400 bg-emerald-400/10 px-2 py-1 rounded">Active</span>
+            <section id="efficiency-report" className="bg-[var(--bg-card)] border border-[var(--border-primary)] p-5 sm:p-8 md:p-10 rounded-[2rem] md:rounded-[3rem] shadow-xl">
+              <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-8 sm:mb-12">
+                <h3 className="text-[10px] uppercase tracking-[0.25em] text-[var(--text-secondary)] opacity-80 font-black">Efficiency Analysis</h3>
+                <span className="text-[9px] uppercase tracking-widest text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-full font-black whitespace-nowrap self-start sm:self-auto">Protocol Validated</span>
               </div>
               
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12 items-center">
-                <div className="h-[280px] sm:h-[320px] relative flex items-center justify-center">
+              <div className="flex flex-col lg:flex-row gap-10 lg:gap-16 items-center">
+                <div className="w-full lg:w-1/2 h-[260px] sm:h-[320px] relative flex items-center justify-center">
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
                       <Pie
@@ -672,37 +741,37 @@ export default function App() {
                         stroke="none"
                       >
                         {chartData.map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                          <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
                         ))}
                       </Pie>
                       <Tooltip 
-                        contentStyle={{ backgroundColor: '#141414', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.1)', boxShadow: '0 20px 40px rgba(0,0,0,0.5)' }}
-                        itemStyle={{ color: '#fff', fontSize: '12px' }}
+                        contentStyle={{ backgroundColor: 'var(--bg-primary)', borderRadius: '16px', border: '1px solid var(--border-primary)', boxShadow: '0 20px 40px rgba(0,0,0,0.2)', color: 'var(--text-primary)' }}
+                        itemStyle={{ color: 'var(--text-primary)', fontSize: '12px' }}
                         formatter={(value: number) => [`₱${value.toLocaleString()}`, 'Allocation']}
                       />
                     </PieChart>
                   </ResponsiveContainer>
                   <div className="absolute text-center">
-                    <p className="text-3xl font-light text-white tabular-nums">
+                    <p className="text-3xl font-light text-[var(--text-primary)] tabular-nums font-bold">
                       {income > 0 ? ((expenses / income) * 100).toFixed(1) : '0.0'}%
                     </p>
-                    <p className="text-[10px] text-white/30 uppercase tracking-[0.2em] font-bold">Burn Rate</p>
+                    <p className="text-[10px] text-[var(--text-secondary)] opacity-80 uppercase tracking-[0.2em] font-black">Burn Rate</p>
                   </div>
                 </div>
                 
-                <div className="space-y-4 overflow-hidden">
-                  <h4 className="text-xs uppercase tracking-widest text-white/60 mb-6 italic">Category Allocation</h4>
+                <div className="w-full lg:w-1/2 space-y-6 overflow-hidden">
+                  <h4 className="text-[10px] uppercase tracking-[0.2em] text-[var(--text-secondary)] opacity-80 mb-6 font-black border-l-2 border-emerald-400/30 pl-3">Operational Allocation</h4>
                   <div className="max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
                     {chartData.length === 0 ? (
-                      <p className="text-white/20 text-xs italic text-center py-4">No operational data detected for this period.</p>
+                      <p className="text-[var(--text-secondary)] opacity-80 text-xs italic text-center py-4 font-black">No operational data detected for this period.</p>
                     ) : (
                       chartData.sort((a, b) => b.value - a.value).slice(0, 10).map((item, idx) => (
-                        <div key={item.name} className="flex items-center justify-between group py-2 border-b border-white/[0.03]">
+                        <div key={item.name} className="flex items-center justify-between group py-3 border-b border-[var(--border-primary)]/50">
                           <div className="flex items-center gap-3">
-                            <div className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: COLORS[idx % COLORS.length] }} />
-                            <span className="text-xs text-white/50 group-hover:text-white transition-colors truncate max-w-[120px] sm:max-w-[200px]">{item.name}</span>
+                            <div className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: CHART_COLORS[idx % CHART_COLORS.length] }} />
+                            <span className="text-xs text-[var(--text-secondary)] font-medium group-hover:text-[var(--text-primary)] transition-colors truncate max-w-[120px] sm:max-w-[200px]">{item.name}</span>
                           </div>
-                          <span className="font-mono text-[10px] sm:text-xs text-white/80 shrink-0">₱{item.value.toLocaleString()}</span>
+                          <span className="font-mono text-[10px] sm:text-xs text-[var(--text-primary)] font-bold shrink-0">₱{item.value.toLocaleString()}</span>
                         </div>
                       ))
                     )}
@@ -712,27 +781,27 @@ export default function App() {
             </section>
  
             <section id="ledger" className="space-y-6">
-               <div className="flex justify-between items-center px-2">
-                 <h3 className="text-[10px] uppercase tracking-[0.2em] text-white/40 font-bold">Expense Ledger</h3>
-                 <span className="text-[9px] text-white/20 tracking-tighter tabular-nums">{monthlyList.length} Entries Detected</span>
+               <div className="flex flex-wrap justify-between items-center gap-3 px-2 mb-2">
+                 <h3 className="text-[10px] uppercase tracking-[0.2em] text-[var(--text-secondary)] opacity-80 font-black">Expense Ledger</h3>
+                 <span className="text-[9px] text-[var(--text-secondary)] opacity-80 tracking-tighter tabular-nums font-black whitespace-nowrap">{monthlyList.length} Entries Detected</span>
                </div>
                
-               <div className="border border-white/10 rounded-2xl overflow-hidden bg-white/[0.02]">
-                 <div className="hidden sm:grid grid-cols-12 px-6 py-4 text-[10px] uppercase tracking-widest font-bold text-white/30 bg-white/5 border-b border-white/10">
+               <div className="border border-[var(--border-primary)] rounded-2xl overflow-hidden bg-[var(--bg-card)] shadow-sm">
+                 <div className="hidden sm:grid grid-cols-12 px-6 py-4 text-[10px] uppercase tracking-widest font-black text-[var(--text-secondary)] opacity-80 bg-[var(--bg-card)] border-b border-[var(--border-primary)]">
                    <div className="col-span-7">Description / Category</div>
                    <div className="col-span-4 text-right">Amount</div>
                    <div className="col-span-1"></div>
                  </div>
                  
-                 <div className="divide-y divide-white/[0.03]">
+                 <div className="divide-y divide-[var(--border-primary)]">
                    <AnimatePresence mode="popLayout">
                      {monthlyList.length === 0 ? (
                        <motion.div 
                          initial={{ opacity: 0 }}
                          animate={{ opacity: 1 }}
-                         className="text-center py-12 text-white/20"
+                         className="text-center py-12 text-[var(--text-secondary)] opacity-80"
                        >
-                         <p className="italic text-xs">Awaiting transaction records...</p>
+                         <p className="italic text-xs font-bold">Awaiting transaction records...</p>
                        </motion.div>
                      ) : (
                        monthlyList.map((t) => (
@@ -742,13 +811,13 @@ export default function App() {
                            initial={{ opacity: 0 }}
                            animate={{ opacity: 1 }}
                            exit={{ opacity: 0 }}
-                           className="grid grid-cols-12 items-center px-4 sm:px-6 py-4 sm:py-5 group hover:bg-white/[0.02] transition-colors gap-2 sm:gap-4"
+                           className="grid grid-cols-12 items-center px-4 sm:px-6 py-4 sm:py-5 group hover:bg-[var(--bg-card)] transition-colors gap-2 sm:gap-4"
                          >
                          <div className="col-span-8 sm:col-span-7">
                            <div className="flex flex-wrap items-center gap-2 mb-1">
-                             <p className="text-sm text-white/90 font-medium truncate max-w-[120px] sm:max-w-none">{t.description || t.category}</p>
+                             <p className="text-sm text-[var(--text-primary)] font-medium truncate max-w-[120px] sm:max-w-none">{t.description || t.category}</p>
 									{t.isVirtual && (
-										<span className="text-[7px] font-bold bg-white/5 text-white/40 px-1 py-0.5 rounded border border-white/10 uppercase tracking-[0.2em] flex items-center gap-1 group-hover:bg-emerald-400/10 group-hover:text-emerald-400 group-hover:border-emerald-400/20 transition-all">
+										<span className="text-[7px] font-black bg-[var(--bg-card)] text-[var(--text-secondary)] opacity-80 px-1 py-0.5 rounded border border-[var(--border-primary)] uppercase tracking-[0.2em] flex items-center gap-1 group-hover:bg-emerald-400/10 group-hover:text-emerald-400 group-hover:border-emerald-400/20 transition-all">
 											<Activity size={8} /> Auto
 										</span>
 									)}
@@ -758,24 +827,27 @@ export default function App() {
                                </span>
                              )}
                            </div>
-                           <div className="flex items-center text-[9px] text-white/30 uppercase tracking-widest font-bold truncate w-full">
+                           <div className="flex items-center text-[9px] text-[var(--text-secondary)] opacity-70 uppercase tracking-widest font-black truncate w-full">
                               <span className="truncate shrink min-w-0">{t.category}</span>
-                              <span className="mx-2 text-white/10 shrink-0">•</span>
+                              <span className="mx-2 text-[var(--text-secondary)] opacity-10 shrink-0">•</span>
                               <span className="shrink-0">{formatDate(t.date, 'dd MMM yyyy')}</span>
                            </div>
                          </div>
                            
                            <div className={cn(
                              "col-span-4 text-right font-mono text-sm tracking-tighter self-center",
-                             t.type === 'income' ? "text-emerald-400" : (t.type === 'asset' ? "text-blue-400" : "text-white")
+                             t.type === 'income' ? "text-emerald-700 dark:text-emerald-400" : (t.type === 'asset' ? "text-blue-600 dark:text-blue-400" : "text-[var(--text-primary)]")
                            )}>
                              {t.type === 'income' ? '+' : (t.type === 'asset' ? '◈ ' : '')}₱{t.amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                            </div>
  
                            <div className="col-span-12 sm:col-span-1 flex justify-end items-center sm:block pt-2 sm:pt-0">
                              <button 
-                               onClick={() => deleteTransaction(t.id)}
-                               className="sm:opacity-0 group-hover:opacity-100 p-2 sm:p-1.5 text-white/20 sm:text-white/10 hover:text-rose-400 hover:bg-rose-400/10 rounded-lg transition-all flex items-center gap-2 sm:gap-0"
+                               onClick={() => {
+                                 deleteTransaction(t.id);
+                                 triggerSuccess('Record Purged from Database');
+                               }}
+                               className="sm:opacity-0 group-hover:opacity-100 p-2 sm:p-1.5 text-[var(--text-secondary)] opacity-20 sm:text-[var(--text-secondary)] opacity-10 hover:text-rose-400 hover:bg-rose-400/10 rounded-lg transition-all flex items-center gap-2 sm:gap-0"
                              >
                                <Trash2 size={12} />
                                <span className="sm:hidden text-[9px] uppercase font-bold tracking-widest">Remove Entry</span>
@@ -805,54 +877,54 @@ export default function App() {
         >
           {/* Annual Dashboard View */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-8">
-            <div className="bg-white/5 border border-white/10 p-8 rounded-3xl">
-              <p className="text-[10px] uppercase tracking-widest text-white/40 mb-2 font-bold">Cumulative Gross Income (All-Time)</p>
-              <p className="text-3xl font-mono text-white">₱{annualStats.totalIncome.toLocaleString()}</p>
+            <div className="bg-[var(--bg-card)] border border-[var(--border-primary)] p-8 rounded-3xl shadow-sm">
+              <p className="text-[10px] uppercase tracking-widest text-[var(--text-secondary)] opacity-70 mb-2 font-black">Cumulative Gross Income (All-Time)</p>
+              <p className="text-3xl font-mono text-[var(--text-primary)] font-bold">₱{annualStats.totalIncome.toLocaleString()}</p>
             </div>
-            <div className="bg-white/5 border border-white/10 p-8 rounded-3xl">
-              <p className="text-[10px] uppercase tracking-widest text-white/40 mb-2 font-bold">Cumulative Total Expenses (All-Time)</p>
-              <p className="text-3xl font-mono text-rose-400">₱{annualStats.totalExpenses.toLocaleString()}</p>
+            <div className="bg-[var(--bg-card)] border border-[var(--border-primary)] p-8 rounded-3xl shadow-sm">
+              <p className="text-[10px] uppercase tracking-widest text-[var(--text-secondary)] opacity-70 mb-2 font-black">Cumulative Total Expenses (All-Time)</p>
+              <p className="text-3xl font-mono text-rose-400 font-bold">₱{annualStats.totalExpenses.toLocaleString()}</p>
             </div>
-            <div className="bg-white/5 border border-white/10 p-8 rounded-3xl">
-              <p className="text-[10px] uppercase tracking-widest text-white/40 mb-2 font-bold">Annual Cumulative Savings</p>
+            <div className="bg-[var(--bg-card)] border border-[var(--border-primary)] p-8 rounded-3xl shadow-sm">
+              <p className="text-[10px] uppercase tracking-widest text-[var(--text-secondary)] opacity-70 mb-2 font-black">Annual Cumulative Savings</p>
               <p className={cn(
-                "text-3xl font-mono",
-                annualStats.netSavings >= 0 ? "text-emerald-400" : "text-rose-400"
+                "text-3xl font-mono font-bold",
+                annualStats.netSavings >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
               )}>₱{annualStats.netSavings.toLocaleString()}</p>
             </div>
-            <div className="bg-rose-400/5 border border-rose-400/10 p-8 rounded-3xl">
-              <div className="flex justify-between items-start mb-4">
-                <div>
-                  <p className="text-[10px] uppercase tracking-widest text-rose-400/40 mb-2 font-bold">Outstanding Debt Liability</p>
-                  <p className="text-3xl font-mono text-rose-400">₱{totalDebt.toLocaleString()}</p>
+            <div className="bg-[var(--bg-card)] border border-[var(--border-primary)] p-8 rounded-3xl relative overflow-hidden shadow-sm">
+              <div className="relative z-10">
+                <p className="text-[10px] uppercase tracking-widest text-[var(--text-secondary)] opacity-70 mb-2 font-black">Current Total Debt Equity</p>
+                <div className="flex items-baseline gap-2">
+                  <p className="text-3xl font-mono text-rose-400 font-bold">₱{totalDebt.toLocaleString()}</p>
                 </div>
               </div>
-              <div className="pt-6 mt-2 border-t border-white/5">
-                <p className="text-[10px] uppercase tracking-widest text-white/40 mb-1 font-bold">Total Settled (Historical)</p>
-                <p className="text-xl font-mono text-emerald-400/60 font-light">₱{totalPaidDebt.toLocaleString()}</p>
+              <div className="pt-6 mt-2 border-t border-[var(--border-primary)]">
+                <p className="text-[10px] uppercase tracking-widest text-[var(--text-secondary)] opacity-80 mb-1 font-black">Total Settled (Historical)</p>
+                <p className="text-xl font-mono text-emerald-700 dark:text-emerald-400 opacity-80 font-bold">₱{totalPaidDebt.toLocaleString()}</p>
               </div>
             </div>
           </div>
 
           <section id="comprehensive-annual-analysis" className="space-y-12">
-            <div className="flex justify-between items-center px-1">
-              <h3 className="text-[10px] uppercase tracking-[0.2em] text-white/40 font-bold">Comprehensive Annual Performance Report</h3>
-              <div className="h-[1px] flex-grow mx-6 bg-white/5 hidden md:block"></div>
-              <span className="text-[9px] uppercase tracking-widest text-white/20 font-bold">Trends & Velocity</span>
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 px-1">
+              <h3 className="text-[10px] uppercase tracking-[0.2em] text-[var(--text-secondary)] opacity-80 font-black max-w-sm md:max-w-none">Comprehensive Annual Performance Report</h3>
+              <div className="h-[1px] flex-grow mx-6 bg-[var(--border-primary)] hidden md:block"></div>
+              <span className="text-[9px] uppercase tracking-widest text-[var(--text-secondary)] opacity-80 font-black self-end md:self-auto whitespace-nowrap">Trends & Velocity</span>
             </div>
 
-            <div className="bg-white/[0.02] border border-white/10 p-6 sm:p-10 rounded-[2.5rem] space-y-16">
+            <div className="bg-[var(--bg-card)] border border-[var(--border-primary)] p-6 sm:p-10 rounded-[2.5rem] space-y-16">
               {/* Fiscal Charts Group - now only Cash Flow Distribution */}
               <div className="grid grid-cols-1 gap-12">
                 <div className="space-y-6">
-                  <h4 className="text-[9px] uppercase tracking-widest text-white/30 font-bold">Cash Flow Distribution</h4>
+                  <h4 className="text-[9px] uppercase tracking-widest text-[var(--text-secondary)] font-black opacity-80">Cash Flow Distribution</h4>
                   <div className="h-[300px] md:h-[400px]">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={annualStats.monthsData}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
-                        <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: 'rgba(255,255,255,0.3)', fontSize: 10, fontWeight: 'bold' }} />
-                        <YAxis axisLine={false} tickLine={false} tick={{ fill: 'rgba(255,255,255,0.3)', fontSize: 10 }} tickFormatter={(val) => `₱${val >= 1000 ? (val/1000).toFixed(0) + 'k' : val}`} />
-                        <Tooltip cursor={{ fill: 'rgba(255,255,255,0.05)' }} contentStyle={{ backgroundColor: '#141414', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)', color: '#fff' }} />
+                        <CartesianGrid strokeDasharray="3 3" stroke="var(--border-primary)" vertical={false} />
+                        <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: 'var(--text-secondary)', fontSize: 10, fontWeight: 'bold' }} />
+                        <YAxis axisLine={false} tickLine={false} tick={{ fill: 'var(--text-secondary)', fontSize: 10 }} tickFormatter={(val) => `₱${val >= 1000 ? (val/1000).toFixed(0) + 'k' : val}`} />
+                        <Tooltip cursor={{ fill: 'var(--bg-card)' }} contentStyle={{ backgroundColor: 'var(--bg-primary)', borderRadius: '12px', border: '1px solid var(--border-primary)', color: 'var(--text-primary)' }} />
                         <Bar dataKey="income" fill="#34d399" radius={[4, 4, 0, 0]} name="Inflow" />
                         <Bar dataKey="expenses" fill="#fb7185" radius={[4, 4, 0, 0]} name="Outflow" />
                       </BarChart>
@@ -862,26 +934,26 @@ export default function App() {
               </div>
 
               {/* Monthly Full Report Table & Secondary Analytics */}
-              <div className="pt-12 border-t border-white/5 grid grid-cols-1 xl:grid-cols-2 gap-12">
+              <div className="pt-12 border-t border-[var(--border-primary)] grid grid-cols-1 xl:grid-cols-2 gap-12">
                 <div className="space-y-8">
-                   <h4 className="text-[9px] uppercase tracking-widest text-white/30 font-bold">Fiscal Performance Matrix</h4>
+                   <h4 className="text-[9px] uppercase tracking-widest text-[var(--text-secondary)] opacity-80 font-black">Fiscal Performance Matrix</h4>
                    <div className="space-y-6">
                     {annualStats.monthsData.map((m) => (
                       <div key={m.monthFull} className="flex items-center justify-between group">
                         <div className="flex flex-col">
-                          <span className="text-xs font-bold text-white/60 group-hover:text-white transition-colors">{m.monthFull}</span>
-                          <span className={cn("text-[9px] font-bold uppercase tracking-widest", m.balance >= 0 ? "text-emerald-400/50" : "text-rose-400/50")}>
+                          <span className="text-xs font-bold text-[var(--text-secondary)] opacity-80 group-hover:text-[var(--text-primary)] transition-colors">{m.monthFull}</span>
+                          <span className={cn("text-[9px] font-bold uppercase tracking-widest", m.balance >= 0 ? "text-emerald-700/50 dark:text-emerald-400/50" : "text-rose-600/50 dark:text-rose-400/50")}>
                             {m.balance >= 0 ? 'Surplus' : 'Deficit'} ₱{Math.abs(m.balance).toLocaleString()}
                           </span>
                         </div>
                         <div className="flex items-center gap-8 text-right">
                           <div>
-                            <p className="text-xs font-mono text-white/80">₱{m.income.toLocaleString()}</p>
-                            <p className="text-[8px] text-white/20 uppercase tracking-widest">Inflow</p>
+                            <p className="text-xs font-mono text-[var(--text-primary)] font-bold">₱{m.income.toLocaleString()}</p>
+                            <p className="text-[8px] text-[var(--text-secondary)] opacity-70 uppercase tracking-widest font-black">Inflow</p>
                           </div>
                           <div>
-                            <p className="text-xs font-mono text-white/80">₱{m.expenses.toLocaleString()}</p>
-                            <p className="text-[8px] text-white/20 uppercase tracking-widest">Outflow</p>
+                            <p className="text-xs font-mono text-[var(--text-primary)] font-bold">₱{m.expenses.toLocaleString()}</p>
+                            <p className="text-[8px] text-[var(--text-secondary)] opacity-70 uppercase tracking-widest font-black">Outflow</p>
                           </div>
                         </div>
                       </div>
@@ -891,7 +963,7 @@ export default function App() {
 
                 <div className="space-y-12">
                   <div className="space-y-6">
-                    <h4 className="text-[9px] uppercase tracking-widest text-white/30 font-bold">Liquidity Velocity</h4>
+                    <h4 className="text-[9px] uppercase tracking-widest text-[var(--text-secondary)] opacity-70 font-black">Liquidity Velocity</h4>
                     <div className="h-[250px]">
                       <ResponsiveContainer width="100%" height="100%">
                         <AreaChart data={annualStats.monthsData}>
@@ -901,10 +973,10 @@ export default function App() {
                               <stop offset="95%" stopColor="#34d399" stopOpacity={0}/>
                             </linearGradient>
                           </defs>
-                          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
-                          <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: 'rgba(255,255,255,0.3)', fontSize: 10 }} />
-                          <YAxis axisLine={false} tickLine={false} tick={{ fill: 'rgba(255,255,255,0.3)', fontSize: 10 }} />
-                          <Tooltip contentStyle={{ backgroundColor: '#141414', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)' }} />
+                          <CartesianGrid strokeDasharray="3 3" stroke="var(--border-primary)" vertical={false} />
+                          <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: 'var(--text-secondary)', fontSize: 10 }} />
+                          <YAxis axisLine={false} tickLine={false} tick={{ fill: 'var(--text-secondary)', fontSize: 10 }} />
+                          <Tooltip contentStyle={{ backgroundColor: 'var(--bg-primary)', borderRadius: '12px', border: '1px solid var(--border-primary)' }} />
                           <Area type="monotone" dataKey="balance" stroke="#34d399" fill="url(#colorBalance)" strokeWidth={2} name="Net Variance" />
                         </AreaChart>
                       </ResponsiveContainer>
@@ -913,18 +985,18 @@ export default function App() {
 
                   <div className="bg-emerald-400/5 border border-emerald-400/10 p-8 rounded-3xl space-y-6">
                     <div className="flex items-center gap-2">
-                      <Activity size={16} className="text-emerald-400" />
-                      <h3 className="text-[10px] uppercase tracking-[0.2em] text-emerald-400 font-bold">Strategic Wealth Advisory</h3>
+                      <Activity size={16} className="text-emerald-700 dark:text-emerald-400" />
+                      <h3 className="text-[10px] uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-400 font-bold">Strategic Wealth Advisory</h3>
                     </div>
-                    <p className="text-emerald-400/70 text-sm leading-relaxed italic border-l-2 border-emerald-400/20 pl-6 py-2">
+                    <p className="text-emerald-700/70 dark:text-emerald-400/70 text-sm leading-relaxed italic border-l-2 border-emerald-700/20 dark:border-emerald-400/20 pl-6 py-2">
                       "Your projected annual liquidity stands at ₱{annualStats.netSavings.toLocaleString()}. 
                       {annualStats.netSavings > 0 
                         ? " Consider allocating 15% of your surplus to institutional-grade short-term instruments to hedge against Q4 inflation."
                         : " Immediate expense optimization is critical. Analyze 'Operational' categories for over-allocation variance."}
                     </p>
                     <div className="pt-6 border-t border-emerald-400/10 flex justify-between items-center">
-                      <span className="text-[8px] uppercase tracking-widest text-emerald-400/40 font-bold">Audit Accuracy Index</span>
-                      <span className="text-emerald-400 font-mono text-[10px] font-bold leading-none">99.8% CERTAINTY</span>
+                      <span className="text-[8px] uppercase tracking-widest text-emerald-600/40 dark:text-emerald-400/40 font-bold">Audit Accuracy Index</span>
+                      <span className="text-emerald-600 dark:text-emerald-400 font-mono text-[10px] font-bold leading-none">99.8% CERTAINTY</span>
                     </div>
                   </div>
                 </div>
@@ -934,26 +1006,26 @@ export default function App() {
         </motion.main>
       )}
 
-    <footer className="mt-20 md:mt-32 border-t border-white/5 pt-16 pb-12">
+    <footer className="mt-20 md:mt-32 border-t border-[var(--border-primary)] pt-16 pb-12">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 lg:gap-8 mb-16 text-center md:text-left">
           <div className="space-y-6 lg:col-span-1 flex flex-col items-center md:items-start">
             <div className="flex items-center gap-3">
               <div className="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.3)]"></div>
-              <span className="text-[11px] uppercase tracking-[0.4em] text-white/90 font-bold">FinanceFlow</span>
+              <span className="text-[11px] uppercase tracking-[0.4em] text-[var(--text-primary)] font-black">FinanceFlow</span>
             </div>
-            <p className="text-[10px] text-white/30 tracking-wider leading-relaxed uppercase font-bold max-w-[240px]">
+            <p className="text-[10px] text-[var(--text-secondary)] opacity-70 tracking-wider leading-relaxed uppercase font-black max-w-[240px]">
               Advanced capital governance protocol. Institutional precision for individual wealth management.
             </p>
           </div>
           
           <nav className="space-y-6">
-            <h4 className="text-[9px] uppercase tracking-[0.3em] text-white/40 font-black">Navigation</h4>
+            <h4 className="text-[9px] uppercase tracking-[0.3em] text-[var(--text-secondary)] font-black opacity-80">Navigation</h4>
             <div className="flex flex-col gap-4 items-center md:items-start">
               <button 
                 onClick={() => setView('monthly')} 
                 className={cn(
-                  "text-[10px] uppercase tracking-widest font-bold transition-all hover:translate-x-1", 
-                  view === 'monthly' ? "text-emerald-400" : "text-white/20 hover:text-white"
+                  "text-[10px] uppercase tracking-widest font-black transition-all hover:translate-x-1", 
+                  view === 'monthly' ? "text-emerald-500" : "text-[var(--text-secondary)] opacity-80 hover:text-[var(--text-primary)]"
                 )}
                 aria-label="View Monthly Analysis"
               >
@@ -962,8 +1034,8 @@ export default function App() {
               <button 
                 onClick={() => setView('annual')} 
                 className={cn(
-                  "text-[10px] uppercase tracking-widest font-bold transition-all hover:translate-x-1", 
-                  view === 'annual' ? "text-emerald-400" : "text-white/20 hover:text-white"
+                  "text-[10px] uppercase tracking-widest font-black transition-all hover:translate-x-1", 
+                  view === 'annual' ? "text-emerald-500" : "text-[var(--text-secondary)] opacity-80 hover:text-[var(--text-primary)]"
                 )}
                 aria-label="View Annual Analytics"
               >
@@ -973,27 +1045,27 @@ export default function App() {
           </nav>
 
           <div className="space-y-6">
-            <h4 className="text-[9px] uppercase tracking-[0.3em] text-white/40 font-black">System Status</h4>
+            <h4 className="text-[9px] uppercase tracking-[0.3em] text-[var(--text-secondary)] opacity-80 font-black">System Status</h4>
             <div className="space-y-4 flex flex-col items-center md:items-start">
               <div className="flex items-center gap-3 group">
                 <div className="w-1 h-1 rounded-full bg-blue-500"></div>
-                <span className="text-[9px] uppercase tracking-[0.25em] font-bold text-white/25 group-hover:text-white/40 transition-colors">Network: Encrypted</span>
+                <span className="text-[9px] uppercase tracking-[0.25em] font-black text-[var(--text-secondary)] opacity-80 group-hover:opacity-100 transition-colors">Network: Encrypted</span>
               </div>
               <div className="flex items-center gap-3 group">
                 <div className="w-1 h-1 rounded-full bg-emerald-500/50"></div>
-                <span className="text-[9px] uppercase tracking-[0.25em] font-bold text-white/25 group-hover:text-white/40 transition-colors">Uptime: 99.998%</span>
+                <span className="text-[9px] uppercase tracking-[0.25em] font-black text-[var(--text-secondary)] opacity-80 group-hover:opacity-100 transition-colors">Uptime: 99.998%</span>
               </div>
             </div>
           </div>
 
           <div className="space-y-6">
-            <h4 className="text-[9px] uppercase tracking-[0.3em] text-white/40 font-black">Operational</h4>
+            <h4 className="text-[9px] uppercase tracking-[0.3em] text-[var(--text-secondary)] opacity-80 font-black">Operational</h4>
             <div className="flex flex-col items-center md:items-start">
               <button 
                 onClick={handleClearAll}
                 className={cn(
-                  "text-[10px] uppercase tracking-widest font-bold transition-all border-b border-transparent pb-1",
-                  isConfirmingClear ? "text-rose-500 border-rose-500/30 animate-pulse" : "text-white/20 hover:text-rose-400 hover:border-rose-400/20"
+                  "text-[10px] uppercase tracking-widest font-black transition-all border-b border-transparent pb-1",
+                  isConfirmingClear ? "text-rose-500 border-rose-500/30 animate-pulse" : "text-[var(--text-secondary)] opacity-80 hover:text-rose-600 hover:border-rose-400/20"
                 )}
                 aria-label={isConfirmingClear ? 'Confirm global data wipe' : 'Purge all records from database'}
               >
@@ -1003,15 +1075,15 @@ export default function App() {
           </div>
         </div>
         
-        <div className="flex flex-col md:flex-row justify-between items-center border-t border-white/5 pt-10 gap-6">
-          <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-6 text-center sm:text-left">
-            <span className="text-[9px] uppercase tracking-[0.3em] text-white/10 font-bold">
-              © 2026 FINANCIAL_PROTOCOL <span className="mx-1 opacity-50 sm:mx-0">//</span> Carl Erwin Gorobao
+        <div className="flex flex-col md:flex-row justify-between items-center border-t border-[var(--border-primary)] pt-10 gap-8 text-[var(--text-secondary)]">
+          <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-6 text-center sm:text-left">
+            <span className="text-[9px] uppercase tracking-[0.3em] opacity-80 font-black">
+              © 2026 INTERNAL_PROTOCOL <span className="mx-2 opacity-20 hidden sm:inline">//</span> <br className="sm:hidden" /> <span className="sm:mt-0 mt-1 inline-block">Carl Erwin Gorobao</span>
             </span>
-            <div className="h-4 w-[1px] bg-white/5 hidden sm:block"></div>
-            <span className="text-[9px] uppercase tracking-[0.3em] text-white/10 font-bold hidden sm:inline">V1.2.4B</span>
+            <div className="h-4 w-[1px] bg-[var(--border-primary)] hidden sm:block"></div>
+            <span className="text-[9px] uppercase tracking-[0.3em] opacity-80 font-black hidden sm:inline">V1.2.4B</span>
           </div>
-          <div className="flex items-center gap-4 text-[9px] uppercase tracking-[0.3em] text-white/10 font-bold px-4 py-2 bg-white/[0.02] border border-white/5 rounded-full">
+          <div className="flex items-center gap-4 text-[9px] uppercase tracking-[0.3em] opacity-80 font-black px-4 py-2 bg-[var(--bg-primary)] border border-[var(--border-primary)] rounded-full shadow-sm">
             <span className="flex items-center gap-2">
               <div className="w-1 h-1 rounded-full bg-emerald-400"></div>
               Live Server
@@ -1021,6 +1093,34 @@ export default function App() {
           </div>
         </div>
       </footer>
+
+      {/* Success Modal */}
+      <AnimatePresence>
+        {successModal.show && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9, y: 20 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.9, y: 20 }}
+            className="fixed bottom-12 right-4 md:right-12 z-[100]"
+          >
+            <div className="bg-[var(--bg-card)] border border-emerald-400/30 p-4 pl-5 pr-6 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.5)] flex items-center gap-4 backdrop-blur-xl">
+              <div className="w-8 h-8 rounded-full bg-emerald-400 flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(52,211,153,0.4)]">
+                <Check size={18} className="text-black stroke-[3]" />
+              </div>
+              <div className="space-y-0.5">
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-400">Success Protocol</p>
+                <p className="text-xs text-[var(--text-primary)] font-medium leading-none">{successModal.message}</p>
+              </div>
+              <button 
+                onClick={() => setSuccessModal({ show: false, message: '' })}
+                className="ml-2 p-1 hover:bg-[var(--bg-primary)] rounded-lg transition-colors text-[var(--text-secondary)] opacity-70 hover:text-[var(--text-primary)]"
+              >
+                <CloseIcon size={14} />
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

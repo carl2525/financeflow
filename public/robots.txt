@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /config
+
+Sitemap: https://finance-flow-protocol.vercel.app/sitemap.xml

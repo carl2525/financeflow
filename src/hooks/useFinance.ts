@@ -801,6 +801,32 @@ export function useFinance() {
     return totalPaid;
   };
 
+  const getTotalDebtPortfolio = () => {
+    // Total Commitment (Initial Principal)
+    const debtGroups = new Map<string, Transaction[]>();
+    transactions.forEach(t => {
+      if (t.category === 'Debt' && t.type === 'expense' && t.installments) {
+        const baseDesc = (t.description || 'General Debt').replace(/\s*\(\d+\/\d+\)\s*$/, '').trim() || 'General Debt';
+        const list = debtGroups.get(baseDesc) || [];
+        list.push(t);
+        debtGroups.set(baseDesc, list);
+      }
+    });
+
+    let totalPrincipal = 0;
+    debtGroups.forEach((group) => {
+      const anchor = group
+        .filter(t => !t.isVirtual)
+        .sort((a, b) => parseISO(a.date).getTime() - parseISO(b.date).getTime())[0];
+      
+      if (anchor) {
+        totalPrincipal += (anchor.installments || 0) * anchor.amount;
+      }
+    });
+
+    return totalPrincipal;
+  };
+
   const deleteTransaction = (id: string) => {
     if (id.startsWith('virtual-')) {
       const parts = id.split('-');
@@ -1109,6 +1135,7 @@ export function useFinance() {
     getAnnualStats,
     getAllTimeStats,
     getTotalDebt,
+    getTotalDebtPortfolio,
     getTotalPaidDebt,
     clearAllTransactions,
     clearMonthTransactions,

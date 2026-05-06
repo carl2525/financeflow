@@ -96,49 +96,49 @@ const TransactionForm: React.FC<TransactionFormProps> = ({ onAdd, allTimeSavings
   };
 
   return (
-    <form id="transaction-form" onSubmit={handleSubmit} className="p-5 sm:p-6 md:p-8 bg-white/[0.02] rounded-[2rem] border border-white/10 shadow-2xl overflow-hidden">
+    <form id="transaction-form" onSubmit={handleSubmit} className="p-5 sm:p-6 md:p-8 bg-[var(--bg-card)] rounded-[2rem] border border-[var(--border-primary)] shadow-2xl overflow-hidden">
       <div className="flex flex-wrap gap-2 sm:gap-3 mb-6 md:mb-8">
         <button
           type="button"
           onClick={() => { setType('income'); setCategory(INCOME_CATEGORIES[0]); }}
           className={`flex-1 min-w-[80px] py-3 px-2 sm:px-4 rounded-xl flex items-center justify-center gap-2 transition-all border ${
             type === 'income' 
-              ? 'bg-emerald-400/20 border-emerald-400 text-emerald-400 shadow-[0_0_20px_rgba(52,211,153,0.1)]' 
-              : 'bg-white/5 border-transparent text-white/40 hover:bg-white/10'
+              ? 'bg-emerald-500/10 border-emerald-500 text-emerald-600 dark:text-emerald-400 font-bold shadow-sm' 
+              : 'bg-[var(--bg-primary)] border-[var(--border-primary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
           }`}
         >
           <PlusCircle size={14} />
-          <span className="text-[9px] sm:text-[10px] uppercase tracking-widest font-bold">Credit</span>
+          <span className="text-[9px] sm:text-[10px] uppercase tracking-widest font-black">Credit</span>
         </button>
         <button
           type="button"
           onClick={() => { setType('expense'); setCategory(EXPENSE_CATEGORIES[0]); }}
           className={`flex-1 min-w-[80px] py-3 px-2 sm:px-4 rounded-xl flex items-center justify-center gap-2 transition-all border ${
             type === 'expense' 
-              ? 'bg-rose-400/20 border-rose-400 text-rose-400 shadow-[0_0_20px_rgba(251,113,133,0.1)]' 
-              : 'bg-white/5 border-transparent text-white/40 hover:bg-white/10'
+              ? 'bg-rose-500/10 border-rose-500 text-rose-600 dark:text-rose-400 font-bold shadow-sm' 
+              : 'bg-[var(--bg-primary)] border-[var(--border-primary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
           }`}
         >
           <MinusCircle size={14} />
-          <span className="text-[9px] sm:text-[10px] uppercase tracking-widest font-bold">Debit</span>
+          <span className="text-[9px] sm:text-[10px] uppercase tracking-widest font-black">Debit</span>
         </button>
         <button
           type="button"
           onClick={() => { setType('asset'); setCategory('Apartment Construction'); }}
           className={`flex-1 min-w-[80px] py-3 px-2 sm:px-4 rounded-xl flex items-center justify-center gap-2 transition-all border ${
             type === 'asset' 
-              ? 'bg-blue-400/20 border-blue-400 text-blue-400 shadow-[0_0_20px_rgba(96,165,250,0.1)]' 
-              : 'bg-white/5 border-transparent text-white/40 hover:bg-white/10'
+              ? 'bg-blue-500/10 border-blue-500 text-blue-600 dark:text-blue-400 font-bold shadow-sm' 
+              : 'bg-[var(--bg-primary)] border-[var(--border-primary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
           }`}
         >
           <Package size={14} />
-          <span className="text-[9px] sm:text-[10px] uppercase tracking-widest font-bold">Asset</span>
+          <span className="text-[9px] sm:text-[10px] uppercase tracking-widest font-black">Asset</span>
         </button>
       </div>
 
       <div className="space-y-5 md:space-y-6">
         <div>
-          <label className="block text-[8px] sm:text-[9px] uppercase tracking-[0.2em] font-bold text-white/30 mb-2">
+          <label className="block text-[8px] sm:text-[9px] uppercase tracking-[0.2em] font-black text-[var(--text-secondary)] opacity-90 mb-2">
             {type === 'asset' ? 'Estimated Asset Value' : 'Value (PHP)'}
           </label>
           <input
@@ -147,28 +147,28 @@ const TransactionForm: React.FC<TransactionFormProps> = ({ onAdd, allTimeSavings
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             placeholder="0.00"
-            className="w-full text-3xl sm:text-4xl font-light font-mono bg-transparent border-b border-white/10 focus:border-white focus:outline-none py-2 sm:py-3 transition-colors text-white placeholder:text-white/10"
+            className="w-full text-3xl sm:text-4xl font-light font-mono bg-transparent border-b border-[var(--border-primary)] focus:border-[var(--text-primary)] focus:outline-none py-2 sm:py-3 transition-colors text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
             required
           />
         </div>
 
         <div>
-          <label className="block text-[8px] sm:text-[9px] uppercase tracking-[0.2em] font-bold text-white/30 mb-2">Internal Category</label>
+          <label className="block text-[8px] sm:text-[9px] uppercase tracking-[0.2em] font-black text-[var(--text-secondary)] opacity-90 mb-2">Internal Category</label>
           <select
             id="category-select"
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="w-full p-3 sm:p-4 bg-white/5 rounded-xl border border-white/5 outline-none focus:border-white/20 transition-all appearance-none text-xs sm:text-sm text-white/80"
+            className="w-full p-3 sm:p-4 bg-[var(--bg-primary)] rounded-xl border border-[var(--border-primary)] outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all appearance-none text-xs sm:text-sm text-[var(--text-primary)] font-medium cursor-pointer"
           >
             {type === 'asset' ? (
                <>
-                 <option value="Apartment Construction" className="bg-[#141414] text-white">Existing Apartment</option>
-                 <option value="Buying Lot" className="bg-[#141414] text-white">Existing Lot</option>
-                 <option value="Capital Contribution" className="bg-[#141414] text-white">Existing CC Balance</option>
+                 <option value="Apartment Construction" className="bg-finance-bg text-[var(--text-primary)]">Existing Apartment</option>
+                 <option value="Buying Lot" className="bg-finance-bg text-[var(--text-primary)]">Existing Lot</option>
+                 <option value="Capital Contribution" className="bg-finance-bg text-[var(--text-primary)]">Existing CC Balance</option>
                </>
             ) : (
               (type === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES).map(cat => (
-                <option key={cat} value={cat} className="bg-[#141414] text-white">{cat}</option>
+                <option key={cat} value={cat} className="bg-finance-bg text-[var(--text-primary)]">{cat}</option>
               ))
             )}
           </select>
@@ -187,7 +187,7 @@ const TransactionForm: React.FC<TransactionFormProps> = ({ onAdd, allTimeSavings
               value={installments}
               onChange={(e) => setInstallments(e.target.value)}
               placeholder="Total periods"
-              className="w-full p-3 sm:p-4 bg-white/5 rounded-xl border border-rose-400/20 outline-none focus:border-rose-400/40 transition-all text-xs sm:text-sm text-white placeholder:text-white/10"
+              className="w-full p-3 sm:p-4 bg-[var(--bg-card)] rounded-xl border border-rose-400/20 outline-none focus:border-rose-400/40 transition-all text-xs sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
             />
           </motion.div>
         )}
@@ -199,25 +199,25 @@ const TransactionForm: React.FC<TransactionFormProps> = ({ onAdd, allTimeSavings
             className="space-y-4 pt-2"
           >
             <div>
-              <label className="block text-[8px] sm:text-[9px] uppercase tracking-[0.2em] font-bold text-emerald-400/60 mb-2">Construction Length (Months)</label>
+              <label className="block text-[8px] sm:text-[9px] uppercase tracking-[0.2em] font-black text-emerald-700 dark:text-emerald-400 mb-2">Construction Length (Months)</label>
               <input
                 id="construction-months-input"
                 type="number"
                 value={constructionMonths}
                 onChange={(e) => setConstructionMonths(e.target.value)}
                 placeholder="e.g. 12"
-                className="w-full p-3 sm:p-4 bg-white/5 rounded-xl border border-emerald-400/20 outline-none focus:border-emerald-400/40 transition-all text-xs sm:text-sm text-white placeholder:text-white/10"
+                className="w-full p-3 sm:p-4 bg-[var(--bg-card)] rounded-xl border border-emerald-400/20 outline-none focus:border-emerald-400/40 transition-all text-xs sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
               />
             </div>
             <div>
-              <label className="block text-[8px] sm:text-[9px] uppercase tracking-[0.2em] font-bold text-emerald-400/60 mb-2">Monthly Income After Construction (PHP)</label>
+              <label className="block text-[8px] sm:text-[9px] uppercase tracking-[0.2em] font-black text-emerald-700 dark:text-emerald-400 mb-2">Monthly Income After Construction (PHP)</label>
               <input
                 id="projected-income-input"
                 type="number"
                 value={projectedIncome}
                 onChange={(e) => setProjectedIncome(e.target.value)}
                 placeholder="Projected rent"
-                className="w-full p-3 sm:p-4 bg-white/5 rounded-xl border border-emerald-400/20 outline-none focus:border-emerald-400/40 transition-all text-xs sm:text-sm text-white placeholder:text-white/10"
+                className="w-full p-3 sm:p-4 bg-[var(--bg-card)] rounded-xl border border-emerald-400/20 outline-none focus:border-emerald-400/40 transition-all text-xs sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
               />
             </div>
           </motion.div>
@@ -237,7 +237,7 @@ const TransactionForm: React.FC<TransactionFormProps> = ({ onAdd, allTimeSavings
                 value={projectedIncome}
                 onChange={(e) => setProjectedIncome(e.target.value)}
                 placeholder="Current rent"
-                className="w-full p-3 sm:p-4 bg-white/5 rounded-xl border border-blue-400/20 outline-none focus:border-blue-400/40 transition-all text-xs sm:text-sm text-white placeholder:text-white/10"
+                className="w-full p-3 sm:p-4 bg-[var(--bg-card)] rounded-xl border border-blue-400/20 outline-none focus:border-blue-400/40 transition-all text-xs sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
               />
             </div>
           </motion.div>
@@ -245,40 +245,40 @@ const TransactionForm: React.FC<TransactionFormProps> = ({ onAdd, allTimeSavings
 
         {restrictedCategories.includes(category) && (
           <div>
-            <label className="block text-[8px] sm:text-[9px] uppercase tracking-[0.2em] font-bold text-white/30 mb-2">Entry Date</label>
+            <label className="block text-[8px] sm:text-[9px] uppercase tracking-[0.2em] font-black text-[var(--text-secondary)] opacity-90 mb-2">Entry Date</label>
             <input
               id="date-input"
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="w-full p-3 sm:p-4 bg-white/5 rounded-xl border border-white/5 outline-none focus:border-white/20 transition-all text-xs sm:text-sm text-white"
+              className="w-full p-3 sm:p-4 bg-[var(--bg-card)] rounded-xl border border-[var(--border-primary)] outline-none focus:border-[var(--text-secondary)] transition-all text-xs sm:text-sm text-[var(--text-primary)]"
               required
             />
           </div>
         )}
 
         <div>
-           <label className="block text-[8px] sm:text-[9px] uppercase tracking-[0.2em] font-bold text-white/30 mb-2">Reference / Note</label>
+           <label className="block text-[8px] sm:text-[9px] uppercase tracking-[0.2em] font-black text-[var(--text-secondary)] opacity-90 mb-2">Reference / Note</label>
           <input
             id="description-input"
             type="text"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder={category === 'Debt' ? "e.g., Home Loan..." : (type === 'asset' ? "e.g., Uptown Residence..." : "Statement reference...")}
-            className="w-full p-3 sm:p-4 bg-white/5 rounded-xl border border-white/5 outline-none focus:border-white/20 transition-all text-xs sm:text-sm text-white placeholder:text-white/10"
+            className="w-full p-3 sm:p-4 bg-[var(--bg-primary)] rounded-xl border border-[var(--border-primary)] outline-none focus:ring-2 focus:ring-[var(--text-primary)]/10 focus:border-[var(--text-primary)] transition-all text-xs sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
           />
         </div>
 
         {type !== 'asset' && category !== 'Debt' && (
-          <div className="flex items-center gap-3 p-4 bg-white/5 rounded-xl border border-white/5">
+          <div className="flex items-center gap-3 p-4 bg-[var(--bg-primary)] rounded-xl border border-[var(--border-primary)] shadow-inner">
             <input 
               id="sync-automation"
               type="checkbox"
               checked={syncToAutomation}
               onChange={(e) => setSyncToAutomation(e.target.checked)}
-              className="w-4 h-4 rounded border-white/20 bg-white/10 text-emerald-400 focus:ring-emerald-400 focus:ring-offset-0"
+              className="w-4 h-4 rounded border-[var(--border-primary)] bg-[var(--bg-card)] text-emerald-700 dark:text-emerald-400 focus:ring-emerald-500 focus:ring-offset-0"
             />
-            <label htmlFor="sync-automation" className="text-[10px] uppercase tracking-widest font-bold text-white/60 cursor-pointer">
+            <label htmlFor="sync-automation" className="text-[10px] uppercase tracking-widest font-bold text-[var(--text-secondary)] cursor-pointer">
               Set as Monthly Recurring Blueprint
             </label>
           </div>
@@ -291,7 +291,7 @@ const TransactionForm: React.FC<TransactionFormProps> = ({ onAdd, allTimeSavings
           type="submit"
           className={cn(
             "w-full py-4 sm:py-5 rounded-2xl font-bold text-[10px] sm:text-[11px] uppercase tracking-[0.2em] shadow-2xl transition-all",
-            type === 'income' ? "bg-emerald-400 text-black" : (type === 'asset' ? "bg-blue-400 text-black" : "bg-white text-black")
+            type === 'income' ? "bg-emerald-400 text-black shadow-[0_0_20px_rgba(52,211,153,0.2)]" : (type === 'asset' ? "bg-blue-400 text-black shadow-[0_0_20px_rgba(96,165,250,0.2)]" : "bg-[var(--text-primary)] text-[var(--bg-primary)]")
           )}
         >
           {`Commit ${type === 'asset' ? 'Portfolio Asset' : type} Entry`}
